@@ -1,0 +1,18 @@
+{
+  "name": "ai-prompt-pii-patterns",
+  "version": "0.1.0",
+  "description": "Zero-dependency regex catalog and reversible placeholder masking for personal data and secrets in LLM prompts.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./patterns.json": "./data/patterns.json"
+  },
+  "files": ["src", "data", "fixtures", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": ["pii", "redaction", "regex", "llm", "prompt-privacy", "secrets-detection"]
+}
