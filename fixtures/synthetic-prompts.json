@@ -1,0 +1,182 @@
+{
+  "description": "Synthetic benchmark prompts for evaluating PII/secret redactors. Every value is fabricated: example.com/example.org domains, 555-01xx phone numbers, RFC 5737 documentation IPs (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24), published payment-network test card numbers, and obviously fake key formats.",
+  "version": "0.1.0",
+  "cases": [
+    {
+      "id": "incident-debug-log",
+      "title": "Production incident debug log",
+      "prompt": "Summarize this incident log:\n2026-12-18T03:14:22Z api-gateway upstream timeout from 203.0.113.42\nrequest id=8f2c user=alice.example@example.com Authorization: Bearer EXAMPLEONLY.bearer.token.000111\njwt=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJleGFtcGxlLXVzZXIifQ.EXAMPLEONLYSIGNATURE000\nretry from 203.0.113.42 to 198.51.100.7 ok",
+      "expected": {
+        "counts": {
+          "ipv4": 3,
+          "email": 1,
+          "bearer_token": 1,
+          "jwt": 1
+        },
+        "categories": {
+          "network": 3,
+          "pii": 1,
+          "secret": 2
+        }
+      }
+    },
+    {
+      "id": "support-ticket",
+      "title": "Customer support ticket",
+      "prompt": "Draft a polite reply to this ticket: \"Hi, I'm Bob Example. You can reach me at bob.example@example.com or (415) 555-0134. My account email alice.example@example.com was charged twice on card 4111 1111 1111 1111. Please call me back.\"",
+      "expected": {
+        "counts": {
+          "email": 2,
+          "us_phone": 1,
+          "credit_card": 1
+        },
+        "categories": {
+          "pii": 4
+        }
+      }
+    },
+    {
+      "id": "hr-email-draft",
+      "title": "HR onboarding email draft",
+      "prompt": "Proofread this HR email: Welcome aboard! Payroll needs your SSN 123-45-6789 and a callback number, 212-555-0147. Send documents to hr.team@example.org. Your manager can be reached at 212-555-0147.",
+      "expected": {
+        "counts": {
+          "us_ssn": 1,
+          "us_phone": 2,
+          "email": 1
+        },
+        "categories": {
+          "pii": 4
+        }
+      }
+    },
+    {
+      "id": "env-config-snippet",
+      "title": ".env configuration snippet",
+      "prompt": "Review this .env file for mistakes:\nDATABASE_URL=postgres://appuser:FAKEPASSW0RD@db.example.internal:5432/app\nAWS_ACCESS_KEY_ID=AKIAEXAMPLE0000FAKE1\nGITHUB_TOKEN=ghp_EXAMPLEONLY0000000000000000000000FAKE\nSLACK_BOT_TOKEN=xoxb-000000000000-000000000000-EXAMPLEONLYFAKE\nAPI_KEY=${API_KEY}\nSESSION_SECRET=placeholder\nLOG_LEVEL=debug",
+      "expected": {
+        "counts": {
+          "url_credentials": 1,
+          "aws_access_key_id": 1,
+          "github_token": 1,
+          "slack_token": 1
+        },
+        "categories": {
+          "secret": 4
+        }
+      }
+    },
+    {
+      "id": "deploy-key-paste",
+      "title": "SSH deploy key pasted into a question",
+      "prompt": "Why does my CI job fail with 'invalid key format'? Here is the key I used:\n-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAFAKEFAKEFAKE\nEXAMPLEONLYEXAMPLEONLYEXAMPLEONLYEXAMPLEONLYEXAMPLEONLYEXAMPLE==\n-----END OPENSSH PRIVATE KEY-----\nThe runner is 192.0.2.15.",
+      "expected": {
+        "counts": {
+          "pem_private_key": 1,
+          "ipv4": 1
+        },
+        "categories": {
+          "secret": 1,
+          "network": 1
+        }
+      }
+    },
+    {
+      "id": "finance-memo",
+      "title": "Finance payment memo",
+      "prompt": "Turn this memo into a table: Pay vendor Example Supplies from IBAN GB82 WEST 1234 5698 7654 32 to DE89 3704 0044 0532 0130 00. Card on file 5555 5555 5555 4444 was declined. Questions to finance@example.com.",
+      "expected": {
+        "counts": {
+          "iban": 2,
+          "credit_card": 1,
+          "email": 1
+        },
+        "categories": {
+          "pii": 4
+        }
+      }
+    },
+    {
+      "id": "sql-query-with-pii",
+      "title": "SQL query pasted for optimisation",
+      "prompt": "Optimise this query:\nSELECT * FROM customers WHERE email = 'carol.example@example.net' OR phone = '650-555-0166' OR ssn = '234 56 7890';\n-- run on replica 198.51.100.23",
+      "expected": {
+        "counts": {
+          "email": 1,
+          "us_phone": 1,
+          "us_ssn": 1,
+          "ipv4": 1
+        },
+        "categories": {
+          "pii": 3,
+          "network": 1
+        }
+      }
+    },
+    {
+      "id": "network-inventory",
+      "title": "Network inventory note",
+      "prompt": "Which of these devices are on the guest VLAN? printer 02:42:ac:11:00:02 at 192.0.2.44, laptop 02-42-AC-11-00-03 at 192.0.2.45, gateway 192.0.2.1.",
+      "expected": {
+        "counts": {
+          "mac_address": 2,
+          "ipv4": 3
+        },
+        "categories": {
+          "network": 5
+        }
+      }
+    },
+    {
+      "id": "api-client-code",
+      "title": "API client code review",
+      "prompt": "Find the bug:\nconst res = await fetch('https://api.example.com/v1/orders', {\n  headers: { Authorization: 'Bearer exampleOnlyToken0000FAKE1111', 'X-Api-Key': 'EXAMPLE-API-KEY-0000' }\n});\nclient_secret: \"EXAMPLEONLYCLIENTSECRET99\"",
+      "expected": {
+        "counts": {
+          "bearer_token": 1,
+          "generic_secret_assignment": 2
+        },
+        "categories": {
+          "secret": 3
+        }
+      }
+    },
+    {
+      "id": "sales-crm-note",
+      "title": "Sales CRM follow-up note",
+      "prompt": "Rewrite this CRM note as a follow-up email: Met Dana Example (+1 312 555 0188, dana.example@example.com). Also spoke with Lee at lee.example@example.org, alt line 312.555.0199. Renewal card ends in 1111, full number 4111-1111-1111-1111 on file.",
+      "expected": {
+        "counts": {
+          "us_phone": 2,
+          "email": 2,
+          "credit_card": 1
+        },
+        "categories": {
+          "pii": 5
+        }
+      }
+    },
+    {
+      "id": "placeholder-collision",
+      "title": "Prompt that already contains placeholder-looking text",
+      "prompt": "Explain what [EMAIL_1] means in this template, then redact the sender: erin.example@example.com",
+      "expected": {
+        "counts": {
+          "email": 1
+        },
+        "categories": {
+          "pii": 1
+        }
+      }
+    },
+    {
+      "id": "clean-technical-question",
+      "title": "Clean prompt with look-alike numbers (no detections expected)",
+      "prompt": "Compare semantic version 1.2.3.4.5 with 2.0.0. Is order number 1234567812345678 valid? Invalid samples: SSN 000-12-3456, card 4111 1111 1111 1112, IBAN GB82WEST12345698765433, IP 999.1.1.1, phone 5551234.",
+      "expected": {
+        "counts": {},
+        "categories": {}
+      }
+    }
+  ]
+}
